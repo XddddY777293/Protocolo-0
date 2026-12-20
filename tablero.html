@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Tablón Sin Reglas</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #050505;
+            background-image: linear-gradient(rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.9)), url('fondo.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: #e0e0e0;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .contenedor {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            border-bottom: 1px solid #00ff41;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            color: #00ff41;
+            margin: 0;
+            font-size: 1.4rem;
+        }
+
+        .regla {
+            color: #ff4444;
+            font-size: 0.85rem;
+        }
+
+        .caja-post {
+            background-color: rgba(15, 15, 15, 0.9);
+            border: 1px solid #333;
+            padding: 15px;
+            margin-bottom: 30px;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            box-sizing: border-box;
+            background-color: #000;
+            border: 1px solid #00ff41;
+            color: #00ff41;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 10px;
+            margin-bottom: 10px;
+            outline: none;
+        }
+
+        textarea {
+            height: 90px;
+            resize: vertical;
+        }
+
+        button {
+            background-color: #00ff41;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            background-color: #333;
+            color: #666;
+            cursor: not-allowed;
+        }
+
+        #alerta-spam {
+            color: #ff3333;
+            font-size: 0.85rem;
+            margin-top: 8px;
+        }
+
+        .post {
+            background-color: rgba(10, 10, 10, 0.85);
+            border-left: 3px solid #00ff41;
+            padding: 15px;
+            margin-bottom: 15px;
+            word-wrap: break-word;
+        }
+
+        .post-header {
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 8px;
+        }
+
+        .autor {
+            color: #00ff41;
+            font-weight: bold;
+        }
+
+        .contenido {
+            white-space: pre-wrap;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+<div class="contenedor">
+    <header>
+        <h1>// ZONA ANÁRQUICA</h1>
+        <span class="regla">ÚNICA REGLA: CERO SPAM</span>
+    </header>
+
+    <div class="caja-post">
+        <input type="text" id="alias" placeholder="Alias (Opcional - por defecto: Anónimo)" maxlength="25">
+        <textarea id="mensajeTexto" placeholder="Escribe lo que quieras aquí... Sin censura." maxlength="1000"></textarea>
+        <button id="btnPublicar" onclick="publicarMensaje()">TRANSMITIR</button>
+        <div id="alerta-spam"></div>
+    </div>
+
+    <div id="muro"></div>
+</div>
+
+<script>
+    let ultimoMensaje = "";
+    let enCooldown = false;
+
+    window.onload = function() {
+        mostrarMensajes();
+    };
+
+    function publicarMensaje() {
+        if (enCooldown) return;
+
+        const aliasInput = document.getElementById('alias').value.trim();
+        const textoInput = document.getElementById('mensajeTexto').value.trim();
+        const alerta = document.getElementById('alerta-spam');
+        const boton = document.getElementById('btnPublicar');
+
+        alerta.innerText = "";
+
+        if (textoInput.length < 2) {
+            alerta.innerText = "[ERROR] El mensaje es demasiado corto.";
+            return;
+        }
+
+        if (textoInput.toLowerCase() === ultimoMensaje.toLowerCase()) {
+            alerta.innerText = "[ANTI-SPAM] No puedes enviar el mismo mensaje dos veces seguidas.";
+            return;
+        }
+
+        const cantidadLinks = (textoInput.match(/http/gi) || []).length;
+        if (cantidadLinks > 2) {
+            alerta.innerText = "[ANTI-SPAM] Máximo 2 enlaces permitidos por mensaje.";
+            return;
+        }
+
+        const autor = aliasInput === "" ? "Anónimo" : aliasInput;
+        const fecha = new Date().toLocaleString();
+
+        const nuevoPost = {
+            autor: autor,
+            fecha: fecha,
+            texto: textoInput
+        };
+
+        let posts = JSON.parse(localStorage.getItem('posts_anarquicos')) || [];
+        posts.unshift(nuevoPost);
+        localStorage.setItem('posts_anarquicos', JSON.stringify(posts));
+
+        ultimoMensaje = textoInput;
+        document.getElementById('mensajeTexto').value = "";
+        mostrarMensajes();
+
+        enCooldown = true;
+        boton.disabled = true;
+        let segundos = 10;
+        alerta.style.color = "#888";
+        
+        const intervalo = setInterval(() => {
+            alerta.innerText = `Espera ${segundos}s para volver a transmitir...`;
+            segundos--;
+            if (segundos < 0) {
+                clearInterval(intervalo);
+                enCooldown = false;
+                boton.disabled = false;
+                alerta.innerText = "";
+                alerta.style.color = "#ff3333";
+            }
+        }, 1000);
+    }
+
+    function mostrarMensajes() {
+        const muro = document.getElementById('muro');
+        const posts = JSON.parse(localStorage.getItem('posts_anarquicos')) || [];
+        
+        muro.innerHTML = "";
+        posts.forEach(post => {
+            const divPost = document.createElement('div');
+            divPost.className = 'post';
+
+            const divHeader = document.createElement('div');
+            divHeader.className = 'post-header';
+            divHeader.innerHTML = `<span class="autor"></span> • ${post.fecha}`;
+            divHeader.querySelector('.autor').textContent = post.autor;
+
+            const divContenido = document.createElement('div');
+            divContenido.className = 'contenido';
+            divContenido.textContent = post.texto;
+
+            divPost.appendChild(divHeader);
+            divPost.appendChild(divContenido);
+            muro.appendChild(divPost);
+        });
+    }
+</script>
+
+</body>
+</html>
