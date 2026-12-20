@@ -7,7 +7,7 @@ int main() {
 
     std::cout << "\n===================================================================\n";
     std::cout << "      __      \n";
-    std::cout << "  ___( o)>    Protocolo-0: Abriendo Web en Vivo...\n";
+    std::cout << "  ___( o)>    [ PROTOCOLO-0 :: INICIANDO ACCESO ]\n";
     std::cout << "  \\ <_. )     URL: " << urlWeb << "\n";
     std::cout << "   `---'      \n";
     std::cout << "===================================================================\n\n";
